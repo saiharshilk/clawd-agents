@@ -1,0 +1,212 @@
+import SpriteKit
+
+final class HomeScene: SKScene {
+    weak var controller: HomeWindowController?
+
+    let fx = FX()
+    private(set) var agents: [AgentID: AgentNode] = [:]
+    private var ledges: [AgentID: LedgeNode] = [:]
+    private var lastTime: TimeInterval = 0
+    private(set) var slotHeight: CGFloat = 88
+
+    // Drag state
+    private var pressed: AgentNode?
+    private var pressPoint: CGPoint = .zero
+    private var grabOffset: CGPoint = .zero
+    private(set) var dragging: AgentNode?
+    private var lastDragPoint: CGPoint = .zero
+    private var lastDragTime: TimeInterval = 0
+    private var velocity = CGVector.zero
+    private(set) var returning: Set<AgentID> = []
+    private var hovered: AgentID?
+
+    var isInteracting: Bool { pressed != nil || dragging != nil }
+    var isAnimating: Bool { dragging != nil || !returning.isEmpty || fx.busy }
+
+    override init(size: CGSize) {
+        super.init(size: size)
+        backgroundColor = .clear
+        scaleMode = .resizeFill
+        anchorPoint = .zero
+        addChild(fx.effects)
+        addChild(fx.particles)
+        for def in Roster.all {
+            let a = AgentNode(def: def)
+            let l = LedgeNode(accent: def.accent)
+            agents[def.id] = a
+            ledges[def.id] = l
+            addChild(l)
+            addChild(a)
+        }
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    // MARK: Layout
+
+    /// `area` is the usable column area (below the menu bar, above the Dock) in scene coordinates.
+    func layout(area: CGRect, animated: Bool = false) {
+        let shown = SettingsStore.shared.shownAgents
+        let n = max(1, shown.count)
+        slotHeight = min(88, ((area.height - 24) / CGFloat(n)).rounded(.down))
+        let x = (area.minX + 16 + LedgeNode.width / 2).rounded()
+        for def in Roster.all {
+            let a = agents[def.id]!, l = ledges[def.id]!
+            guard let i = shown.firstIndex(of: def.id) else {
+                a.isHidden = true; l.isHidden = true
+                continue
+            }
+            a.isHidden = false; l.isHidden = false
+            let feetY = (area.maxY - 12 - CGFloat(i) * slotHeight - 64).rounded()
+            let home = CGPoint(x: x, y: feetY)
+            let moved = a.home != home
+            a.home = home
+            l.position = home
+            if a.mode == .home && moved {
+                if animated && a.position != .zero { a.hop(to: home) } else { a.position = home }
+            }
+        }
+    }
+
+    func agentAt(_ p: CGPoint) -> AgentNode? {
+        for a in agents.values where !a.isHidden && a.hitRect.contains(p) { return a }
+        return nil
+    }
+
+    func screenRect(of id: AgentID) -> CGRect? {
+        guard let a = agents[id], let w = view?.window else { return nil }
+        let r = a.hitRect
+        return CGRect(x: r.minX + w.frame.minX, y: r.minY + w.frame.minY, width: r.width, height: r.height)
+    }
+
+    // MARK: Hover
+
+    func setHovered(_ id: AgentID?) {
+        guard id != hovered else { return }
+        hovered = id
+        if let id { agents[id]?.hoverReact() }
+    }
+
+    // MARK: Sessions → ledges
+
+    func applySessions() {
+        let m = SessionManager.shared
+        for id in AgentID.allCases {
+            let states = m.litStates(for: id)
+            ledges[id]?.setStates(states)
+            agents[id]?.working = states.contains(.working) || states.contains(.needs)
+            agents[id]?.needsInput = states.contains(.needs)
+        }
+    }
+
+    // MARK: Frame loop
+
+    override func update(_ currentTime: TimeInterval) {
+        let dt = CGFloat(lastTime == 0 ? 1.0 / 60 : min(1.0 / 20, currentTime - lastTime))
+        lastTime = currentTime
+        fx.update(dt)
+        let t = CACurrentMediaTime()
+        for a in agents.values where !a.isHidden {
+            a.update(dt: dt, time: t, fx: fx)
+            switch a.mode {
+            case .grabbed:
+                // Dangle: tilt against horizontal velocity, spring back upright.
+                let target = clamp(-velocity.dx * 0.0011, -0.38, 0.38)
+                a.zRotation += (target - a.zRotation) * min(1, dt * 12)
+                a.power.dragTick(a, self, velocity: velocity, dt: dt, time: t)
+                velocity.dx *= max(0, 1 - dt * 6)
+                velocity.dy *= max(0, 1 - dt * 6)
+            case .returning:
+                a.power.returnTick(a, self, dt: dt)
+            case .home:
+                break
+            }
+        }
+        for l in ledges.values where !l.isHidden { l.update(time: t) }
+        controller?.setActive(isAnimating)
+    }
+
+    // MARK: Mouse
+
+    override func mouseDown(with event: NSEvent) {
+        let p = event.location(in: self)
+        guard let a = agentAt(p) else { return }
+        pressed = a
+        pressPoint = p
+        grabOffset = a.position - p
+        lastDragPoint = p
+        lastDragTime = event.timestamp
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        let p = event.location(in: self)
+        if dragging == nil, let a = pressed, p.distance(to: pressPoint) > 4 {
+            beginDrag(a)
+        }
+        guard let a = dragging else { return }
+        let dtE = max(0.001, event.timestamp - lastDragTime)
+        let inst = CGVector(dx: (p.x - lastDragPoint.x) / dtE, dy: (p.y - lastDragPoint.y) / dtE)
+        velocity = CGVector(dx: velocity.dx * 0.6 + inst.dx * 0.4, dy: velocity.dy * 0.6 + inst.dy * 0.4)
+        lastDragPoint = p
+        lastDragTime = event.timestamp
+        a.position = p + grabOffset
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        let p = event.location(in: self)
+        if let a = dragging {
+            dragging = nil
+            pressed = nil
+            endDrag(a, at: p)
+        } else if let a = pressed {
+            pressed = nil
+            if agentAt(p) === a { controller?.openPopup(for: a.def.id) }
+        }
+    }
+
+    private func beginDrag(_ a: AgentNode) {
+        controller?.closePopup()
+        if a.mode == .returning {
+            // Caught mid-air: cancel the return move.
+            a.power.cancel(a, self)
+            returning.remove(a.def.id)
+        }
+        a.cancelTransient()
+        a.mode = .grabbed
+        a.zPosition = 100
+        dragging = a
+        velocity = .zero
+        controller?.updateLevel()
+        a.power.dragBegan(a, self)
+    }
+
+    private func endDrag(_ a: AgentNode, at p: CGPoint) {
+        a.power.dragEnded(a, self)
+        a.mode = .returning
+        a.pose.armsUp = false
+        a.pose.legs = 0
+        returning.insert(a.def.id)
+
+        // Dropped onto another agent's spot in the column: swap places.
+        if let other = agents.values.first(where: { $0 !== a && !$0.isHidden && $0.mode == .home
+                && abs($0.home.x - p.x) < 50 && p.y > $0.home.y - 14 && p.y < $0.home.y + slotHeight - 14 }) {
+            SettingsStore.shared.swap(a.def.id, other.def.id)
+            controller?.relayout(animated: true)
+        }
+
+        let tilt = a.zRotation
+        a.run(.sequence([
+            .rotate(toAngle: tilt * 0.3, duration: 0.12),
+            .run { [weak self, weak a] in
+                guard let self, let a else { return }
+                a.zRotation = 0
+                a.power.returnHome(a, self) { [weak self, weak a] in
+                    guard let self, let a else { return }
+                    a.land(fx: self.fx)
+                    self.returning.remove(a.def.id)
+                    self.controller?.updateLevel()
+                }
+            },
+        ]), withKey: "return")
+    }
+}
