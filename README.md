@@ -10,9 +10,9 @@ Eight pixel-art Claude agents that live on the left edge of your Mac's desktop. 
 Drag effects (captured on a real desktop, v0.1 art):
 
 <p>
-  <img src="docs/screenshots/drag-scholar-runes.png" height="150" alt="Ada rune circles">
-  <img src="docs/screenshots/drag-patch-hud.png" height="150" alt="Max HUD brackets and repulsors">
-  <img src="docs/screenshots/drag-nox-bats.png" height="150" alt="Jack bats">
+  <img src="docs/screenshots/drag-ada-runes.png" height="150" alt="Ada rune circles">
+  <img src="docs/screenshots/drag-max-hud.png" height="150" alt="Max HUD brackets and repulsors">
+  <img src="docs/screenshots/drag-jack-bats.png" height="150" alt="Jack bats">
 </p>
 
 | Agent | Job | Return move |
