@@ -2,12 +2,25 @@
 
 Eight pixel-art Claude agents that live on the left edge of your Mac's desktop. Hover one to give it a task: it opens a Claude Code session in Terminal and lights up its ledge while it works. Drag one around to see its power move.
 
+<p>
+  <img src="docs/screenshots/column.png" width="320" alt="The agent column with status lights">
+  <img src="docs/screenshots/sprites.png" width="260" alt="All agents and their poses">
+</p>
+
+Drag effects (captured on a real desktop, v0.1 art):
+
+<p>
+  <img src="docs/screenshots/drag-scholar-runes.png" height="150" alt="Scholar rune circles">
+  <img src="docs/screenshots/drag-patch-hud.png" height="150" alt="Patch HUD brackets and repulsors">
+  <img src="docs/screenshots/drag-nox-bats.png" height="150" alt="Nox bats">
+</p>
+
 | Agent | Job | Return move |
 |---|---|---|
 | Scholar | Academic research | Rune circles, then a portal |
 | Sensei | Tutoring | Shadow clones, then a kunai teleport |
 | Patch | Vibe coding | Repulsors, then jet flight home |
-| Webby | Everyday errands + browser control (`--chrome`) | Web strands, then a web-swing |
+| Webby | Errands + browser control (`--chrome`) | Web strands, then a web-swing |
 | Bolt | Quick answers | Static, then a lightning dash |
 | Hex | Writing & editing | Cursed wisps, then a domain bubble |
 | Nox | Planning & organizing | Bats, then grapple + cape glide |
@@ -41,3 +54,9 @@ Agents sit at desktop level, so they show on a normal desktop, not on full-scree
 - Your global Claude Code settings are not changed.
 
 Spec: [.plans/clawd-agents-desktop-widget-spec.md](.plans/clawd-agents-desktop-widget-spec.md)
+
+## Ideas board
+
+Next-round ideas, mocked up (not built yet):
+
+![Ideas](docs/screenshots/ideas.png)
