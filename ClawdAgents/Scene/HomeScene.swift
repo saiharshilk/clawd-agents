@@ -48,7 +48,11 @@ final class HomeScene: SKScene {
     func layout(area: CGRect, animated: Bool = false) {
         let shown = SettingsStore.shared.shownAgents
         let n = max(1, shown.count)
-        slotHeight = min(88, ((area.height - 24) / CGFloat(n)).rounded(.down))
+        // Spread evenly from just under the menu bar to just above the Dock:
+        // the first agent's head sits 12pt below the top, the last ledge 20pt above the bottom.
+        let top = area.maxY - 12, bottomFeet = area.minY + 20 + 16
+        let span = (top - 64) - bottomFeet
+        slotHeight = n > 1 ? max(80, (span / CGFloat(n - 1)).rounded(.down)) : 88
         let x = (area.minX + 16 + LedgeNode.width / 2).rounded()
         for def in Roster.all {
             let a = agents[def.id]!, l = ledges[def.id]!
@@ -57,7 +61,7 @@ final class HomeScene: SKScene {
                 continue
             }
             a.isHidden = false; l.isHidden = false
-            let feetY = (area.maxY - 12 - CGFloat(i) * slotHeight - 64).rounded()
+            let feetY = (top - 64 - CGFloat(i) * slotHeight).rounded()
             let home = CGPoint(x: x, y: feetY)
             let moved = a.home != home
             a.home = home
@@ -189,7 +193,7 @@ final class HomeScene: SKScene {
 
         // Dropped onto another agent's spot in the column: swap places.
         if let other = agents.values.first(where: { $0 !== a && !$0.isHidden && $0.mode == .home
-                && abs($0.home.x - p.x) < 50 && p.y > $0.home.y - 14 && p.y < $0.home.y + slotHeight - 14 }) {
+                && abs($0.home.x - p.x) < 50 && p.y > $0.home.y - 20 && p.y < $0.home.y + 80 }) {
             SettingsStore.shared.swap(a.def.id, other.def.id)
             controller?.relayout(animated: true)
         }

@@ -19,6 +19,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let hotkey = Hotkey()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // Only one copy may run: the newest launch (e.g. Xcode's Run) replaces any older one,
+        // otherwise each copy draws its own column and menu bar icon on top of the other.
+        SingleInstance.replaceOlderCopies()
         Workspace.bootstrap()
         _ = Workspace.claudePath
         SessionManager.shared.start()
@@ -27,6 +30,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu = StatusMenuController(home: home)
         Hotkey.handler = { [weak self] in self?.home.toggleRaised() }
         hotkey.register()
+    }
+}
+
+enum SingleInstance {
+    /// Kills every other running ClawdAgents process, including copies started by Xcode's debugger,
+    /// which don't appear in NSRunningApplication's list.
+    static func replaceOlderCopies() {
+        let me = ProcessInfo.processInfo.processIdentifier
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/usr/bin/pgrep")
+        p.arguments = ["-f", "ClawdAgents.app/Contents/MacOS/ClawdAgents"]
+        let out = Pipe()
+        p.standardOutput = out
+        guard (try? p.run()) != nil else { return }
+        p.waitUntilExit()
+        let text = String(data: out.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+        for pid in text.split(separator: "\n").compactMap({ Int32($0) }) where pid != me {
+            kill(pid, SIGKILL)
+        }
     }
 }
 

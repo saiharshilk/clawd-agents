@@ -37,65 +37,61 @@ enum Roster {
         return g
     }
 
+    /// Every agent is the same Claude-orange Clawd; only a small accessory sets them apart.
+    static let clawd: [Character: UInt32] = ["B": 0xD97757, "D": 0xB4583A, "E": 0x1A1A1A]
+
+    static func pal(_ extra: [Character: UInt32]) -> [Character: UInt32] { clawd.merging(extra) { _, new in new } }
+
     static let all: [AgentDef] = [
         AgentDef(
             id: .scholar, name: "Scholar", job: "Academic research", accent: 0xFFD866,
-            palette: ["B": 0xE8B84A, "D": 0xB8862E, "E": 0x1A1A1A, "V": 0x6B3FA0, "K": 0x2B1D3A, "T": 0xFFE58A],
-            costume: { _ in
-                grid([5: "..VVVVVVVVVVVV..",
-                      6: ".....VVVVVV..T..",
-                      7: ".............T..",
-                      8: "....KKK..KKK....",
-                      9: "....K.KKKK.K....",
-                      10: "....K.K..K.K....",
-                      11: "....KKK..KKK...."])
+            palette: pal(["K": 0x2B2F5A, "T": 0xFFD866]),
+            costume: { _ in // graduation cap with a gold tassel
+                grid([5: "..KKKKKKKKKKKK..",
+                      6: ".....KKKKKK..T..",
+                      7: ".............T.."])
             },
             backLayer: nil,
             workColors: [0xFFD866, 0xB98CFF, 0xFFF4C2],
             extraArgs: [],
             persona: Personas.scholar),
         AgentDef(
-            id: .sensei, name: "Sensei", job: "Tutoring", accent: 0xFF9A4D,
-            palette: ["B": 0xE8743B, "D": 0xB4501F, "E": 0x1A1A1A, "N": 0x23305C, "S": 0xC9D1DB, "M": 0x5A6470],
-            costume: { _ in
-                grid([7: "...NNNSSSSNNN...",
-                      8: "...NNNSMMSNNNNN.",
-                      9: "..............N."])
+            id: .sensei, name: "Sensei", job: "Tutoring", accent: 0x6F8BFF,
+            palette: pal(["N": 0x23305C, "S": 0xC9D1DB]),
+            costume: { _ in // ninja headband with a metal plate and a tail
+                grid([7: "...NNNNSSNNNNN..",
+                      8: "..............N."])
             },
             backLayer: nil,
             workColors: [0xFFFFFF, 0xDDE6F0],
             extraArgs: [],
             persona: Personas.sensei),
         AgentDef(
-            id: .patch, name: "Patch", job: "Vibe coding", accent: 0xFF4D5E,
-            palette: ["B": 0xC8283A, "D": 0x8E1626, "E": 0x1A1A1A, "Y": 0xE8B030, "K": 0x1D1D24, "C": 0x6FF3FF],
-            costume: { v in
-                if v == 1 {
-                    return grid([5: "...KKKKKKKKKK...",
-                                 6: "...KCCCCCCCCK...",
-                                 12: "...YY......YY..."])
-                }
-                return grid([6: "......YYYY......",
-                             8: "...KKKKKKKKKK...",
-                             9: "...KCCCCCCCCK...",
-                             10: "...KKKKKKKKKK...",
-                             12: "...YY......YY..."])
+            id: .patch, name: "Patch", job: "Vibe coding", accent: 0x6FF3FF,
+            palette: pal(["K": 0x2B2B33, "C": 0x6FF3FF]),
+            costume: { v in // headphones with cyan LEDs (bounce up on fidget)
+                let rows = [".....KKKKKK.....",
+                            "....K......K....",
+                            "...K........K...",
+                            "..CK........KC..",
+                            "..CK........KC.."]
+                var g: [Int: String] = [:]
+                let top = v == 1 ? 4 : 5
+                for (i, r) in rows.enumerated() { g[top + i] = r }
+                return grid(g)
             },
             backLayer: nil,
             workColors: [0x4DFF88, 0x6FF3FF, 0x2ECC71],
             extraArgs: [],
             persona: Personas.patch),
         AgentDef(
-            id: .webby, name: "Webby", job: "Everyday errands + computer control", accent: 0x4D8BFF,
-            palette: ["B": 0xE0313F, "D": 0xA3162A, "E": 0x1A1A1A, "L": 0x2456C8,
-                      "R": 0xA3162A, "K": 0x1A1A1A, "U": 0x2456C8, "W": 0xF5F5F5],
-            costume: { _ in
-                grid([2: ".......WW.......",
-                      3: ".....RRRRRR.....",
-                      4: "....RKRRRRKR....",
-                      5: "...RRRKRRKRRR...",
-                      6: "...KRRRKKRRRK...",
-                      7: "...UUUUUUUUUU..."])
+            id: .webby, name: "Webby", job: "Errands + computer control", accent: 0xE0313F,
+            palette: pal(["R": 0xC8283A, "K": 0x1A1A1A, "U": 0x2456C8, "W": 0xF5F5F5]),
+            costume: { _ in // little web beanie
+                grid([3: ".......WW.......",
+                      4: ".....RKRRKR.....",
+                      5: "....RRKRRKRR....",
+                      6: "...UUUUUUUUUU..."])
             },
             backLayer: nil,
             workColors: [0xFFFFFF, 0xC9D6FF],
@@ -103,14 +99,13 @@ enum Roster {
             persona: Personas.webby),
         AgentDef(
             id: .bolt, name: "Bolt", job: "Quick answers", accent: 0xFFE14D,
-            palette: ["B": 0xF5C518, "D": 0xC79A0C, "E": 0x1A1A1A, "R": 0xD62828],
-            costume: { _ in
-                grid([3: "..R..........R..",
-                      4: "...R........R...",
-                      5: "..RR........RR..",
-                      6: "...R........R...",
-                      11: "........R.......",
-                      12: ".......R........"])
+            palette: pal(["Y": 0xFFE14D]),
+            costume: { _ in // lightning ear streaks + chest bolt
+                grid([4: "..Y..........Y..",
+                      5: "...Y........Y...",
+                      6: "..YY........YY..",
+                      11: "........Y.......",
+                      12: ".......Y........"])
             },
             backLayer: nil,
             workColors: [0xFFF27A, 0xFFFFFF],
@@ -118,19 +113,11 @@ enum Roster {
             persona: Personas.bolt),
         AgentDef(
             id: .hex, name: "Hex", job: "Writing & editing", accent: 0xB07CFF,
-            palette: ["B": 0x5B2A86, "D": 0x3D1A5E, "E": 0x7FD4FF, "W": 0xF2F0F5],
-            costume: { v in
-                var rows: [Int: String] = [4: "....W..W..W.....",
-                                           5: "....WW.WW.WW....",
-                                           6: "...WWWWWWWWWW..."]
-                if v == 1 {
-                    rows[7] = "...WWWWWWWWWW..."
-                    rows[8] = "...WWWWWWWWWW..."
-                } else {
-                    rows[9] = "...WWWWWWWWWW..."
-                    rows[10] = "...WWWWWWWWWW..."
-                }
-                return grid(rows)
+            palette: pal(["W": 0xF2F0F5, "E": 0x7FD4FF]),
+            costume: { v in // white blindfold; lifted on fidget to show blue eyes
+                let r0 = v == 1 ? 7 : 9
+                return grid([r0: "...WWWWWWWWWWW..",
+                             r0 + 1: "...WWWWWWWWWW.W."])
             },
             backLayer: nil,
             workColors: [0x9A6BFF, 0x2A0B4A, 0xD9C7FF],
@@ -138,13 +125,10 @@ enum Roster {
             persona: Personas.hex),
         AgentDef(
             id: .nox, name: "Nox", job: "Planning & organizing", accent: 0xE8C547,
-            palette: ["B": 0x4A4A56, "D": 0x33333D, "E": 0xF5F5F5, "K": 0x222229, "Y": 0xE8C547, "C": 0x17171D],
-            costume: { v in
-                var rows: [Int: String] = [4: "....K......K....",
-                                           5: "....KK....KK....",
-                                           6: "...KKKKKKKKKK...",
-                                           7: "...KKKKKKKKKK...",
-                                           8: "...KK......KK...",
+            palette: pal(["K": 0x24242B, "Y": 0xE8C547, "C": 0x24242B]),
+            costume: { v in // pointy cowl ears + utility belt
+                var rows: [Int: String] = [5: "....K......K....",
+                                           6: "....KK....KK....",
                                            12: "...YYYYYYYYYY..."]
                 if v == 1 { // wrapped in cape
                     rows[11] = "..CCCCCCCCCCCC.."
@@ -155,7 +139,7 @@ enum Roster {
                 return grid(rows)
             },
             backLayer: { v in
-                if v == 2 { // flared
+                if v == 2 { // flared cape
                     return grid([7: "CC............CC",
                                   8: "CCC..........CCC",
                                   9: "CCC..........CCC",
@@ -176,20 +160,18 @@ enum Roster {
             persona: Personas.nox),
         AgentDef(
             id: .ember, name: "Ember", job: "Health, food & fitness", accent: 0xFF7A2E,
-            palette: ["B": 0xF06A28, "D": 0xB8461A, "E": 0x1A1A1A, "Y": 0xFFD23F, "O": 0xFF8C1A, "R": 0xE0301E],
-            costume: { v in
+            palette: pal(["Y": 0xFFD23F, "O": 0xFF8C1A, "R": 0xE0301E]),
+            costume: { v in // small flickering flame tuft
                 if v == 1 {
-                    return grid([2: "......Y....Y....",
-                                 3: ".....YO...OY....",
-                                 4: "...Y.OOY.YOO....",
-                                 5: "...ROYOOOYOOR...",
-                                 6: "...RROOOOOORR..."])
+                    return grid([3: ".......Y........",
+                                 4: "......Y.OY......",
+                                 5: "......OYOOY.....",
+                                 6: ".....ROOYOOR...."])
                 }
-                return grid([2: ".....Y....Y.....",
-                             3: "....YO...OY.....",
-                             4: "....OOY.YOO.Y...",
-                             5: "...ROOOYOOOROY..",
-                             6: "...RROOOOOORR..."])
+                return grid([3: "........Y.......",
+                             4: ".......YO.Y.....",
+                             5: "......YOOYO.....",
+                             6: ".....ROOYOOR...."])
             },
             backLayer: nil,
             workColors: [0xC8C8CE, 0xFF8C1A, 0xFFD23F],
