@@ -1,0 +1,43 @@
+# Clawd Agents
+
+Eight pixel-art Claude agents that live on the left edge of your Mac's desktop. Hover one to give it a task: it opens a Claude Code session in Terminal and lights up its ledge while it works. Drag one around to see its power move.
+
+| Agent | Job | Return move |
+|---|---|---|
+| Scholar | Academic research | Rune circles, then a portal |
+| Sensei | Tutoring | Shadow clones, then a kunai teleport |
+| Patch | Vibe coding | Repulsors, then jet flight home |
+| Webby | Everyday errands + browser control (`--chrome`) | Web strands, then a web-swing |
+| Bolt | Quick answers | Static, then a lightning dash |
+| Hex | Writing & editing | Cursed wisps, then a domain bubble |
+| Nox | Planning & organizing | Bats, then grapple + cape glide |
+| Ember | Health, food & fitness | Embers, then a fireball |
+
+## Build and run
+
+Requires macOS 14+, Xcode, and the `claude` CLI.
+
+```bash
+xcodebuild -project ClawdAgents.xcodeproj -target ClawdAgents -configuration Debug SYMROOT="$PWD/build" build
+open build/Debug/ClawdAgents.app
+```
+
+Or open `ClawdAgents.xcodeproj` in Xcode and press Run.
+
+## Using it
+
+- **Hover** an agent: a prompt bubble opens. Type, press Return. A Terminal window opens running `claude` in `~/ClawdAgents/<agent>/`.
+- **Ledge lights** (one segment per session): green = working, amber = needs your permission, blue = done, red = error. Blue clears when you look at that Terminal window or click **Jump**.
+- **Drag** an agent anywhere and let go: it returns home with its own move. Drop it on another agent's spot to swap places.
+- **⌥⌘A** brings the agents above your windows; click anywhere to send them back.
+- **Menu bar Clawd**: show/hide agents, turn single agents on/off, jump to sessions, edit personas, settings, launch at login.
+
+Agents sit at desktop level, so they show on a normal desktop, not on full-screen Spaces.
+
+## How it works
+
+- Personas: `~/ClawdAgents/<agent>/CLAUDE.md` (created once, yours to edit).
+- Status: sessions start with `--settings ~/Library/Application Support/ClawdAgents/hooks.json`. Claude Code hooks run `clawd-status.sh`, which writes `status/<session>.json`; the app watches that folder.
+- Your global Claude Code settings are not changed.
+
+Spec: [.plans/clawd-agents-desktop-widget-spec.md](.plans/clawd-agents-desktop-widget-spec.md)
