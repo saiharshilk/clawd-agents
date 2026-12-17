@@ -2,6 +2,8 @@
 
 Eight pixel-art Claude agents that live on the left edge of your Mac's desktop. Hover one to give it a task: it opens a Claude Code session in Terminal and lights up its ledge while it works. Drag one around to see its power move.
 
+*An unofficial fan project. Not affiliated with or endorsed by Anthropic.*
+
 <p>
   <img src="docs/screenshots/column.png" width="320" alt="The agent column with status lights">
   <img src="docs/screenshots/sprites.png" width="260" alt="All agents and their poses">
@@ -25,6 +27,17 @@ Drag effects (captured on a real desktop, v0.1 art):
 | Iris | Writing & editing | Cursed wisps, then a domain bubble |
 | Jack | Planning & organizing | Bats, then grapple + cape glide |
 | Ruby | Health, food & fitness | Embers, then a fireball |
+
+## Install
+
+1. Download `ClawdAgents-v0.1.0-macOS.zip` from [Releases](https://github.com/saiharshilk/clawd-agents/releases/latest) and unzip it.
+2. Move **ClawdAgents.app** to Applications.
+3. The app isn't notarized, so macOS blocks the first launch. Open it once, then go to **System Settings → Privacy & Security** and click **Open Anyway**. Or run:
+   ```bash
+   xattr -dr com.apple.quarantine /Applications/ClawdAgents.app
+   ```
+
+Needs macOS 14 or later and the [Claude Code CLI](https://docs.claude.com/en/docs/claude-code) (`claude`) installed. Works on Apple Silicon and Intel.
 
 ## Build and run
 
