@@ -152,6 +152,16 @@ final class HomeScene: SKScene {
         controller?.updateLevel()
     }
 
+    /// Puts every agent back on its ledge right away (menu: Bring Everyone Home).
+    func bringEveryoneHome() {
+        for a in agents.values where !a.isHidden {
+            a.perch = nil
+            a.away = false
+            a.alpha = 1
+            if a.mode != .home || a.position != a.home { forceLand(a) }
+        }
+    }
+
     /// Sends an agent that is resting on the Dock back to its ledge.
     func sendHome(_ id: AgentID) {
         guard let a = agents[id], a.perch != nil, a.mode == .home else { return }
@@ -231,8 +241,9 @@ final class HomeScene: SKScene {
         returning.insert(a.def.id)
 
         // Dropped onto the Dock: stand on it and rest there until dragged off.
-        if let dock = controller?.dockRect, a.position.x > dock.minX - 10, a.position.x < dock.maxX + 10,
-           a.position.y < dock.maxY + 90 {
+        // The cursor has to be over the Dock itself and clear of the agent column.
+        if let dock = controller?.dockRect, p.x > dock.minX, p.x < dock.maxX, p.x > a.home.x + 110,
+           p.y < dock.maxY + 24 {
             let spot = CGPoint(x: clamp(a.position.x, dock.minX + 24, dock.maxX - 24).rounded(), y: dock.maxY)
             a.perch = spot
             let start = a.position

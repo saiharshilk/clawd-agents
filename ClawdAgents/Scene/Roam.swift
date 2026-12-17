@@ -118,6 +118,20 @@ final class RoamController {
         panel.orderFrontRegardless()
 
         let a = AgentNode(def: home.def)
+        // SpriteKit actions pause if the overlay stops rendering (sleep, Space switch).
+        // Whatever happens, the agent is home within 30 s.
+        var finished = false
+        let complete = { [weak self] in
+            guard !finished else { return }
+            finished = true
+            a.removeAllActions()
+            a.removeFromParent()
+            home.alpha = 1
+            home.away = false
+            self?.finish()
+            done()
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 30, execute: complete)
         a.mode = .returning
         a.position = home.position
         scene.addChild(a)
@@ -144,13 +158,7 @@ final class RoamController {
             walk(a, from: walkTo, to: backTo),
             .wait(forDuration: 0.4),
             parachute(a, home: start),
-            .run { [weak self] in
-                a.removeFromParent()
-                home.alpha = 1
-                home.away = false
-                self?.finish()
-                done()
-            },
+            .run { complete() },
         ]))
     }
 

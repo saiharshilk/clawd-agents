@@ -53,7 +53,7 @@ enum Roster {
 
     static let all: [AgentDef] = [
         AgentDef(
-            id: .scholar, name: "Scholar", job: "Academic research", accent: 0xFFD866,
+            id: .scholar, name: "Ada", job: "Academic research", accent: 0xFFD866,
             palette: pal(["K": 0x2B2F5A, "T": 0xFFD866]),
             costume: { _ in // graduation cap with a gold tassel
                 grid([5: "..KKKKKKKKKKKK..",
@@ -66,7 +66,7 @@ enum Roster {
             persona: Personas.scholar,
             sway: { _ in pixels([(13, 6, "_"), (13, 7, "_"), (14, 6, "T"), (14, 7, "T")]) }),
         AgentDef(
-            id: .sensei, name: "Sensei", job: "Tutoring", accent: 0x6F8BFF,
+            id: .sensei, name: "Theo", job: "Tutoring", accent: 0x6F8BFF,
             palette: pal(["N": 0x23305C, "S": 0xC9D1DB]),
             costume: { _ in // ninja headband with a metal plate and a tail
                 grid([7: "...NNNNSSNNNNN..",
@@ -78,7 +78,7 @@ enum Roster {
             persona: Personas.sensei,
             sway: { _ in pixels([(14, 8, "_"), (14, 7, "N"), (15, 7, "N")]) }),
         AgentDef(
-            id: .patch, name: "Patch", job: "Vibe coding", accent: 0x6FF3FF,
+            id: .patch, name: "Max", job: "Vibe coding", accent: 0x6FF3FF,
             palette: pal(["K": 0x2B2B33, "C": 0x6FF3FF, "c": 0x2F8F99]),
             costume: { v in // headphones with cyan LEDs (bounce up on fidget)
                 let rows = [".....KKKKKK.....",
@@ -97,7 +97,7 @@ enum Roster {
             persona: Personas.patch,
             sway: { v in let r = v == 1 ? 7 : 8; return pixels([(2, r, "c"), (13, r, "c"), (2, r + 1, "c"), (13, r + 1, "c")]) }),
         AgentDef(
-            id: .webby, name: "Webby", job: "Errands + computer control", accent: 0xE0313F,
+            id: .webby, name: "Sam", job: "Errands + computer control", accent: 0xE0313F,
             palette: pal(["R": 0xC8283A, "K": 0x1A1A1A, "U": 0x2456C8, "W": 0xF5F5F5]),
             costume: { _ in // little web beanie
                 grid([3: ".......WW.......",
@@ -111,7 +111,7 @@ enum Roster {
             persona: Personas.webby,
             sway: { _ in pixels([(7, 3, "_"), (9, 3, "W")]) }),
         AgentDef(
-            id: .bolt, name: "Bolt", job: "Quick answers", accent: 0xFFE14D,
+            id: .bolt, name: "Leo", job: "Quick answers", accent: 0xFFE14D,
             palette: pal(["Y": 0xFFE14D]),
             costume: { _ in // lightning ear streaks + chest bolt
                 grid([4: "..Y..........Y..",
@@ -126,7 +126,7 @@ enum Roster {
             persona: Personas.bolt,
             sway: { _ in pixels([(2, 4, "_"), (13, 4, "_"), (1, 3, "Y"), (14, 3, "Y")]) }),
         AgentDef(
-            id: .hex, name: "Hex", job: "Writing & editing", accent: 0xB07CFF,
+            id: .hex, name: "Iris", job: "Writing & editing", accent: 0xB07CFF,
             palette: pal(["W": 0xF2F0F5, "E": 0x7FD4FF]),
             costume: { v in // white blindfold; lifted on fidget to show blue eyes
                 let r0 = v == 1 ? 7 : 9
@@ -139,7 +139,7 @@ enum Roster {
             persona: Personas.hex,
             sway: { v in let r = v == 1 ? 8 : 10; return pixels([(14, r, "_"), (15, r - 1, "W")]) }),
         AgentDef(
-            id: .nox, name: "Nox", job: "Planning & organizing", accent: 0xE8C547,
+            id: .nox, name: "Jack", job: "Planning & organizing", accent: 0xE8C547,
             palette: pal(["K": 0x24242B, "Y": 0xE8C547, "C": 0x24242B, "W": 0xFFF6C8]),
             costume: { v in // pointy cowl ears + utility belt
                 var rows: [Int: String] = [5: "....K......K....",
@@ -175,7 +175,7 @@ enum Roster {
             persona: Personas.nox,
             sway: { v in v == 1 ? blank : pixels([(7, 12, "W"), (8, 12, "W")]) }),
         AgentDef(
-            id: .ember, name: "Ember", job: "Health, food & fitness", accent: 0xFF7A2E,
+            id: .ember, name: "Ruby", job: "Health, food & fitness", accent: 0xFF7A2E,
             palette: pal(["Y": 0xFFD23F, "O": 0xFF8C1A, "R": 0xE0301E]),
             costume: { v in // small flickering flame tuft
                 if v == 1 {

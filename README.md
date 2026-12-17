@@ -10,21 +10,21 @@ Eight pixel-art Claude agents that live on the left edge of your Mac's desktop. 
 Drag effects (captured on a real desktop, v0.1 art):
 
 <p>
-  <img src="docs/screenshots/drag-scholar-runes.png" height="150" alt="Scholar rune circles">
-  <img src="docs/screenshots/drag-patch-hud.png" height="150" alt="Patch HUD brackets and repulsors">
-  <img src="docs/screenshots/drag-nox-bats.png" height="150" alt="Nox bats">
+  <img src="docs/screenshots/drag-scholar-runes.png" height="150" alt="Ada rune circles">
+  <img src="docs/screenshots/drag-patch-hud.png" height="150" alt="Max HUD brackets and repulsors">
+  <img src="docs/screenshots/drag-nox-bats.png" height="150" alt="Jack bats">
 </p>
 
 | Agent | Job | Return move |
 |---|---|---|
-| Scholar | Academic research | Rune circles, then a portal |
-| Sensei | Tutoring | Shadow clones, then a kunai teleport |
-| Patch | Vibe coding | Repulsors, then jet flight home |
-| Webby | Errands + browser control (`--chrome`) | Web strands, then a web-swing |
-| Bolt | Quick answers | Static, then a lightning dash |
-| Hex | Writing & editing | Cursed wisps, then a domain bubble |
-| Nox | Planning & organizing | Bats, then grapple + cape glide |
-| Ember | Health, food & fitness | Embers, then a fireball |
+| Ada | Academic research | Rune circles, then a portal |
+| Theo | Tutoring | Shadow clones, then a kunai teleport |
+| Max | Vibe coding | Repulsors, then jet flight home |
+| Sam | Errands + browser control (`--chrome`) | Web strands, then a web-swing |
+| Leo | Quick answers | Static, then a lightning dash |
+| Iris | Writing & editing | Cursed wisps, then a domain bubble |
+| Jack | Planning & organizing | Bats, then grapple + cape glide |
+| Ruby | Health, food & fitness | Embers, then a fireball |
 
 ## Build and run
 
@@ -44,7 +44,7 @@ Or open `ClawdAgents.xcodeproj` in Xcode and press Run.
 - **Drag** an agent anywhere and let go: it returns home with its own move. Drop it on another agent's spot to swap places.
 - **Working**: an agent with a running session types on a tiny laptop, with code scrolling in its color.
 - **Idle**: accessories sway (tassel, headband tail, headphone LEDs, pom-pom, bolts, blindfold knot, belt buckle, flame), and each agent fidgets now and then.
-- **Exploring**: every few minutes one agent hops onto the top edge of your front window (or the Dock), walks along it, then parachutes home. Turn it off with **Let Agents Explore** in the menu, or send one out with **Go Explore**.
+- **Exploring**: every few minutes one agent hops onto the top edge of your front window (or the Dock), walks along it, then parachutes home. Turn it off with **Let Agents Explore** in the menu; **Bring Everyone Home** puts every agent back on its ledge, or send one out with **Go Explore**.
 - **Dock**: drop an agent on the Dock and it stays there. Drag it off the Dock and it goes back to its ledge (or use **Come Home from the Dock**).
 - **⌥⌘A** brings the agents above your windows; click anywhere to send them back.
 - **Menu bar Clawd**: show/hide agents, turn single agents on/off, jump to sessions, edit personas, settings, launch at login.

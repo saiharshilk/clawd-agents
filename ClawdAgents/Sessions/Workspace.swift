@@ -10,6 +10,7 @@ enum Workspace {
         for def in Roster.all {
             try? fm.createDirectory(at: Paths.agentFolder(def.id), withIntermediateDirectories: true)
             let persona = Paths.persona(def.id)
+            renameInPersona(persona, def)
             if !fm.fileExists(atPath: persona.path) {
                 try? (def.persona + "\n").write(to: persona, atomically: true, encoding: .utf8)
             }
@@ -86,4 +87,16 @@ enum Workspace {
         where FileManager.default.isExecutableFile(atPath: c) { return c }
         return "claude"
     }()
+
+    /// Agents used to have hero-style names. Update the name lines in existing CLAUDE.md files,
+    /// keeping everything else the person may have edited.
+    private static let oldNames: [AgentID: String] = [.scholar: "Scholar", .sensei: "Sensei", .patch: "Patch", .webby: "Webby",
+                                                     .bolt: "Bolt", .hex: "Hex", .nox: "Nox", .ember: "Ember"]
+
+    private static func renameInPersona(_ url: URL, _ def: AgentDef) {
+        guard let old = oldNames[def.id], let text = try? String(contentsOf: url, encoding: .utf8) else { return }
+        let updated = text.replacingOccurrences(of: "# \(old) —", with: "# \(def.name) —")
+            .replacingOccurrences(of: "You are \(old),", with: "You are \(def.name),")
+        if updated != text { try? updated.write(to: url, atomically: true, encoding: .utf8) }
+    }
 }

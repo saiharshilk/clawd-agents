@@ -124,6 +124,9 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         }
 
         menu.addItem(.separator())
+        let everyone = NSMenuItem(title: "Bring Everyone Home", action: #selector(everyoneHome), keyEquivalent: "")
+        everyone.target = self
+        menu.addItem(everyone)
         let clear = NSMenuItem(title: "Clear Finished Sessions", action: #selector(clearDone), keyEquivalent: "")
         clear.target = self
         clear.isEnabled = mgr.sessions.contains { $0.state == .done }
@@ -178,6 +181,7 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         SessionManager.shared.jump(sess)
     }
     @objc private func clearDone() { SessionManager.shared.clearFinished() }
+    @objc private func everyoneHome() { home.scene.bringEveryoneHome() }
     @objc private func openRoot() { NSWorkspace.shared.open(Paths.agentsRoot) }
     @objc private func toggleLogin() { LoginItem.toggle() }
     @objc private func quit() { NSApp.terminate(nil) }

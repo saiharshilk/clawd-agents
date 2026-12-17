@@ -247,3 +247,8 @@ Review checkpoint after milestones 3 and 4: you look at the agents and ask for c
 - **Exploring:** every 90–240 s (setting, default on) one idle agent jumps onto the frontmost window's top edge, or onto the Dock if no window has room, walks, fidgets, then parachutes home. Runs in a separate click-through window above all apps. Menu: Let Agents Explore, per-agent Go Explore.
 - **Dock perch:** dropping an agent on the Dock keeps it there (position estimated from the Dock's reserved space and icon count). Dragging it off returns it home; menu has Come Home from the Dock. Perches reset on relaunch.
 - **Robustness:** watchdog lands any agent whose return takes over 5 s; a lost mouse-up ends the drag.
+
+## 12. Round 3 (built)
+
+- **Normal names:** Scholar → Ada, Sensei → Theo, Patch → Max, Webby → Sam, Bolt → Leo, Hex → Iris, Nox → Jack, Ember → Ruby. Internal ids and folders (`~/ClawdAgents/scholar`, …) are unchanged; existing CLAUDE.md files get their name lines updated, other edits kept. The tables above keep the original names.
+- **Missing-agent fixes:** a Dock drop now needs the cursor over the Dock and clear of the column; an explore trip always ends within 30 s even if rendering pauses; menu item **Bring Everyone Home** resets every agent.
