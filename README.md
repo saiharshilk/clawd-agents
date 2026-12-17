@@ -64,3 +64,7 @@ Spec: [.plans/clawd-agents-desktop-widget-spec.md](.plans/clawd-agents-desktop-w
 Ideas from the first inspiration round (all three are now built):
 
 ![Ideas](docs/screenshots/ideas.png)
+
+## License
+
+MIT. See [LICENSE](LICENSE).
