@@ -308,8 +308,14 @@ struct PopupView: View {
                     ForEach(mySessions) { s in
                         HStack(spacing: 8) {
                             Rectangle().fill(Color(nsColor: s.state.color)).frame(width: 8, height: 8)
-                            Text(s.prompt.replacingOccurrences(of: "\n", with: " "))
-                                .font(mono).foregroundStyle(.white.opacity(0.85)).lineLimit(1).truncationMode(.tail)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(s.prompt.replacingOccurrences(of: "\n", with: " "))
+                                    .font(mono).foregroundStyle(.white.opacity(0.85)).lineLimit(1).truncationMode(.tail)
+                                if let r = s.reply {
+                                    Text("↳ " + r).font(.system(size: 10, design: .monospaced))
+                                        .foregroundStyle(.white.opacity(0.5)).lineLimit(2).truncationMode(.tail)
+                                }
+                            }
                             Spacer(minLength: 4)
                             Text(elapsed(s.started, ctx.date)).font(mono).foregroundStyle(.white.opacity(0.4))
                             Button("Jump") { sessions.jump(s) }

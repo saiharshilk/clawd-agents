@@ -36,6 +36,8 @@ enum Workspace {
     dir="$HOME/Library/Application Support/ClawdAgents/status"
     mkdir -p "$dir"
     tmp="$dir/.$CLAWD_SID.tmp"
+    # On Stop, keep the hook input (it names the transcript) so the widget can show the reply.
+    [ "$state" = "done" ] && printf '%s' "$input" > "$dir/$CLAWD_SID.stop"
     printf '{"sid":"%s","agent":"%s","state":"%s","ts":%s}\\n' "$CLAWD_SID" "$CLAWD_AGENT" "$state" "$(date +%s)" > "$tmp" && mv -f "$tmp" "$dir/$CLAWD_SID.json"
     exit 0
 

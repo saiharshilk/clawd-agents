@@ -183,7 +183,8 @@ final class HomeWindowController {
 
         var hit = scene.agentAt(p)
         if hit != nil && !columnVisible(at: m) { hit = nil }
-        panel.ignoresMouseEvents = (hit == nil)
+        let onBubble = hit == nil && scene.bubbleAt(p) != nil && columnVisible(at: m)
+        panel.ignoresMouseEvents = (hit == nil && !onBubble)
 
         let now = Date()
         let id = (hit?.mode == .home) ? hit?.def.id : nil
@@ -247,6 +248,7 @@ final class HomeWindowController {
     func openPopup(for id: AgentID) {
         guard let r = scene.screenRect(of: id) else { return }
         outsideSince = nil
+        scene.agents[id]?.hush()
         popup.show(agent: id, anchor: r)
     }
 

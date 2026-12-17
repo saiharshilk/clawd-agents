@@ -55,6 +55,7 @@ Or open `ClawdAgents.xcodeproj` in Xcode and press Run.
 - **Hover** an agent: a prompt bubble opens. Type, press Return. A Terminal window opens running `claude` in `~/ClawdAgents/<agent>/`.
 - **Ledge lights** (one segment per session): green = working, amber = needs your permission, blue = done, red = error. Blue clears when you look at that Terminal window or click **Jump**.
 - **Drag** an agent anywhere and let go: it returns home with its own move. Drop it on another agent's spot to swap places.
+- **Replies**: when a session finishes, the agent hops and shows the first line of Claude's answer in a speech bubble. Click the bubble to open that session; it also appears under the session in the popup.
 - **Working**: an agent with a running session types on a tiny laptop, with code scrolling in its color.
 - **Idle**: accessories sway (tassel, headband tail, headphone LEDs, pom-pom, bolts, blindfold knot, belt buckle, flame), and each agent fidgets now and then.
 - **Exploring**: every few minutes one agent hops onto the top edge of your front window (or the Dock), walks along it, then parachutes home. Turn it off with **Let Agents Explore** in the menu; **Bring Everyone Home** puts every agent back on its ledge, or send one out with **Go Explore**.

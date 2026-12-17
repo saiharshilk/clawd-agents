@@ -93,7 +93,36 @@ final class HomeScene: SKScene {
 
     // MARK: Sessions → ledges
 
+    /// Replies already shown, so each finished turn speaks once.
+    private var spoken: Set<String> = []
+    private var seededSpoken = false
+
+    func bubbleAt(_ p: CGPoint) -> AgentNode? {
+        agents.values.first { !$0.isHidden && ($0.speechRect?.contains(p) ?? false) }
+    }
+
+    private func updateSpeech() {
+        let m = SessionManager.shared
+        for (id, a) in agents {
+            let mine = m.sessions.filter { $0.agent == id }
+            // Done sessions that haven't been looked at get a bubble, once per finished turn.
+            if let s = mine.filter({ $0.state == .done && $0.reply != nil }).max(by: { $0.lastStatus < $1.lastStatus }) {
+                let key = "\(s.id)@\(s.lastStatus.timeIntervalSince1970)"
+                if !spoken.contains(key) {
+                    spoken.insert(key)
+                    if seededSpoken && !a.isHidden && !a.away, controller?.popup.agent != id {
+                        a.say(s.reply!, sid: s.id, sceneWidth: size.width)
+                    }
+                }
+            }
+            // Bubble goes away once its session is viewed, working again, or gone.
+            if let b = a.speech, mine.first(where: { $0.id == b.sid })?.state != .done { a.hush() }
+        }
+        seededSpoken = true
+    }
+
     func applySessions() {
+        updateSpeech()
         let m = SessionManager.shared
         for id in AgentID.allCases {
             let states = m.litStates(for: id)
@@ -182,6 +211,12 @@ final class HomeScene: SKScene {
 
     override func mouseDown(with event: NSEvent) {
         let p = event.location(in: self)
+        if agentAt(p) == nil, let a = bubbleAt(p), let sid = a.speech?.sid {
+            // Click the bubble: open that session's Terminal window.
+            a.hush()
+            if let s = SessionManager.shared.sessions.first(where: { $0.id == sid }) { SessionManager.shared.jump(s) }
+            return
+        }
         guard let a = agentAt(p) else { return }
         pressed = a
         pressPoint = p

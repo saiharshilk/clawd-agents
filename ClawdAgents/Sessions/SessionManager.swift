@@ -37,6 +37,8 @@ struct Session: Codable, Identifiable, Equatable {
     var state: SessionState
     let started: Date
     var lastStatus: Date
+    /// One-line summary of Claude's last reply, set when the session stops.
+    var reply: String?
 }
 
 /// Launches Claude Code sessions and keeps their status in sync with the hook files.
@@ -138,6 +140,7 @@ final class SessionManager: ObservableObject {
         mutate { $0.removeAll { $0.id == sid } }
         try? FileManager.default.removeItem(at: Paths.statusDir.appendingPathComponent("\(sid).json"))
         try? FileManager.default.removeItem(at: Paths.promptsDir.appendingPathComponent("\(sid).txt"))
+        try? FileManager.default.removeItem(at: Paths.statusDir.appendingPathComponent("\(sid).stop"))
     }
 
     // MARK: Status files
@@ -173,10 +176,12 @@ final class SessionManager: ObservableObject {
                     guard mtime > list[i].lastStatus else { continue }
                     list[i].lastStatus = mtime
                     list[i].state = newState
+                    if newState == .done { list[i].reply = Reply.summary(sid: st.sid) }
                 } else if let agent = AgentID(rawValue: st.agent) {
                     // A session we lost track of (e.g. the app restarted). Show it; window unknown.
                     list.append(Session(id: st.sid, agent: agent, prompt: "(session)", folder: "", windowId: nil,
-                                        state: newState, started: mtime, lastStatus: mtime))
+                                        state: newState, started: mtime, lastStatus: mtime,
+                                        reply: newState == .done ? Reply.summary(sid: st.sid) : nil))
                 }
             }
         }
@@ -199,5 +204,78 @@ final class SessionManager: ObservableObject {
                 self.markViewed(s.id)
             }
         }
+    }
+}
+
+/// Pulls Claude's last reply out of a stopped session and shortens it for the speech bubble.
+enum Reply {
+    static func summary(sid: String) -> String? {
+        guard let full = lastMessage(sid: sid) else { return nil }
+        return shorten(full)
+    }
+
+    static func lastMessage(sid: String) -> String? {
+        let url = Paths.statusDir.appendingPathComponent("\(sid).stop")
+        guard let d = try? Data(contentsOf: url),
+              let obj = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { return nil }
+        if let m = obj["last_assistant_message"] as? String, !m.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return m
+        }
+        guard let path = obj["transcript_path"] as? String, let h = FileHandle(forReadingAtPath: path) else { return nil }
+        defer { try? h.close() }
+        // Only the end of the transcript matters.
+        let size = (try? h.seekToEnd()) ?? 0
+        try? h.seek(toOffset: size > 400_000 ? size - 400_000 : 0)
+        guard let tail = try? h.readToEnd(), let text = String(data: tail, encoding: .utf8) else { return nil }
+        for line in text.split(separator: "\n").reversed() {
+            guard let ld = line.data(using: .utf8),
+                  let e = try? JSONSerialization.jsonObject(with: ld) as? [String: Any],
+                  e["type"] as? String == "assistant",
+                  let msg = e["message"] as? [String: Any] else { continue }
+            var parts: [String] = []
+            if let c = msg["content"] as? String { parts = [c] }
+            if let arr = msg["content"] as? [[String: Any]] {
+                parts = arr.compactMap { $0["type"] as? String == "text" ? $0["text"] as? String : nil }
+            }
+            let joined = parts.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+            if !joined.isEmpty { return joined }
+        }
+        return nil
+    }
+
+    /// First sentence of the reply as plain text, at most `limit` characters.
+    static func shorten(_ text: String, limit: Int = 96) -> String? {
+        var lines: [String] = []
+        var headings: [String] = []
+        var inCode = false
+        for raw in text.components(separatedBy: .newlines) {
+            let l = raw.trimmingCharacters(in: .whitespaces)
+            if l.hasPrefix("```") { inCode.toggle(); continue }
+            if inCode || l.isEmpty || l.hasPrefix("|") || l == "---" { continue }
+            let isHeading = l.hasPrefix("#")
+            var t = l
+            while let f = t.first, "#>-*+ ".contains(f) { t.removeFirst() }
+            if let r = t.range(of: #"^\d+[.)]\s+"#, options: .regularExpression) { t.removeSubrange(r) }
+            for m in ["**", "__", "`"] { t = t.replacingOccurrences(of: m, with: "") }
+            t = t.replacingOccurrences(of: #"\[([^\]]+)\]\([^)]+\)"#, with: "$1", options: .regularExpression)
+            if t.isEmpty { continue }
+            if isHeading { headings.append(t); continue }
+            lines.append(t)
+            if lines.joined(separator: " ").count > limit * 2 { break }
+        }
+        if lines.isEmpty { lines = headings }
+        var s = lines.joined(separator: " ").replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
+        guard !s.isEmpty else { return nil }
+        // End at the first sentence when it is long enough to say something.
+        if let r = s.range(of: #"[.!?](\s|$)"#, options: .regularExpression),
+           s.distance(from: s.startIndex, to: r.lowerBound) >= 12 {
+            s = String(s[..<r.upperBound]).trimmingCharacters(in: .whitespaces)
+        }
+        if s.count > limit {
+            var cut = String(s.prefix(limit - 1))
+            if let sp = cut.lastIndex(of: " "), cut.distance(from: cut.startIndex, to: sp) > limit / 2 { cut = String(cut[..<sp]) }
+            s = cut.trimmingCharacters(in: CharacterSet(charactersIn: " ,;:-")) + "…"
+        }
+        return s
     }
 }

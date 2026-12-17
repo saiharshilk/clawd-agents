@@ -18,6 +18,7 @@ final class AgentNode: SKNode {
     /// Offset for the accessory sway loop so agents don't sway in sync.
     let swayPhase = Int.random(in: 0...1)
     private var laptop: SKSpriteNode?
+    private(set) var speech: SpeechBubble?
 
     var pose = Pose() {
         didSet { if pose != oldValue { sprite.texture = AgentArt.texture(def, pose) } }
@@ -132,6 +133,48 @@ final class AgentNode: SKNode {
             laptop = nil
             l.run(.sequence([.scale(to: 0.01, duration: 0.12), .removeFromParent()]))
         }
+    }
+
+    // MARK: Speech
+
+    /// Shows a reply in a speech bubble next to the agent, with a little cheer.
+    func say(_ text: String, sid: String, sceneWidth: CGFloat) {
+        hush(animated: false)
+        let flip = position.x + 44 + 260 > sceneWidth
+        let b = SpeechBubble(text: text, sid: sid, accent: def.accentColor, flipped: flip)
+        b.position = CGPoint(x: flip ? -44 - b.size.width : 44, y: 34)
+        b.zPosition = 50
+        b.setScale(0.2)
+        b.alpha = 0
+        addChild(b)
+        speech = b
+        b.run(.sequence([
+            .group([.fadeIn(withDuration: 0.12), .scale(to: 1.08, duration: 0.12)]),
+            .scale(to: 1, duration: 0.08),
+            .wait(forDuration: 20),
+            .run { [weak self] in self?.hush() },
+        ]))
+        if mode == .home && !fidgeting && sprite.action(forKey: "hop") == nil {
+            sprite.run(.sequence([.moveBy(x: 0, y: 12, duration: 0.1), .moveBy(x: 0, y: -12, duration: 0.1),
+                                  .moveBy(x: 0, y: 6, duration: 0.07), .moveBy(x: 0, y: -6, duration: 0.07)]), withKey: "hop")
+        }
+    }
+
+    func hush(animated: Bool = true) {
+        guard let b = speech else { return }
+        speech = nil
+        b.removeAllActions()
+        if animated {
+            b.run(.sequence([.group([.fadeOut(withDuration: 0.15), .scale(to: 0.6, duration: 0.15)]), .removeFromParent()]))
+        } else {
+            b.removeFromParent()
+        }
+    }
+
+    /// The bubble's rect in scene coordinates.
+    var speechRect: CGRect? {
+        guard let b = speech, !away else { return nil }
+        return CGRect(origin: position + b.position, size: b.size).insetBy(dx: -4, dy: -4)
     }
 
     // MARK: Reactions
@@ -251,7 +294,7 @@ final class AgentNode: SKNode {
     func cancelTransient() {
         removeAllActions()
         sprite.removeAllActions()
-        for c in children where c !== sprite && c !== bubble { c.removeFromParent() }
+        for c in children where c !== sprite && c !== bubble && c !== speech { c.removeFromParent() }
         laptop = nil
         sprite.anchorPoint = CGPoint(x: 0.5, y: 0)
         sprite.position = .zero
