@@ -30,6 +30,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu = StatusMenuController(home: home)
         Hotkey.handler = { [weak self] in self?.home.toggleRaised() }
         hotkey.register()
+        // Scriptable trigger for testing, e.g.:
+        //   xcrun swift -e 'import Foundation; DistributedNotificationCenter.default().postNotificationName(.init("com.clawdagents.explore"), object: "hex", userInfo: nil, deliverImmediately: true)'
+        DistributedNotificationCenter.default().addObserver(forName: Notification.Name("com.clawdagents.explore"),
+                                                            object: nil, queue: .main) { [weak self] n in
+            if let id = (n.object as? String).flatMap(AgentID.init(rawValue:)) { self?.home.explore(id) }
+        }
     }
 }
 

@@ -8,6 +8,16 @@ final class AgentNode: SKNode {
     let power: Power
     var home: CGPoint = .zero
     var mode: Mode = .home
+    /// Where the agent rests when it isn't on its ledge (e.g. standing on the Dock).
+    var perch: CGPoint?
+    var restPoint: CGPoint { perch ?? home }
+    /// True while a copy of this agent is out exploring in the roam window.
+    var away = false
+    /// When the current return move started; a watchdog lands agents that get stuck.
+    var returnStarted: TimeInterval = 0
+    /// Offset for the accessory sway loop so agents don't sway in sync.
+    let swayPhase = Int.random(in: 0...1)
+    private var laptop: SKSpriteNode?
 
     var pose = Pose() {
         didSet { if pose != oldValue { sprite.texture = AgentArt.texture(def, pose) } }
@@ -47,7 +57,8 @@ final class AgentNode: SKNode {
 
     /// Hit box in scene coordinates (agent plus the ledge under it).
     var hitRect: CGRect {
-        CGRect(x: position.x - 36, y: position.y - (mode == .home ? 14 : 0), width: 72, height: mode == .home ? 80 : 66)
+        let onLedge = mode == .home && perch == nil
+        return CGRect(x: position.x - 36, y: position.y - (onLedge ? 14 : 0), width: 72, height: onLedge ? 80 : 66)
     }
 
     func update(dt: CGFloat, time: TimeInterval, fx: FX) {
@@ -57,9 +68,11 @@ final class AgentNode: SKNode {
             pose.legs = Int(time * 10) % 2 == 0 ? 3 : (Int(time * 5) % 2 == 0 ? 1 : 2)
             pose.blink = false
             applyVariant(time)
+            setLaptop(false)
             return
         case .returning:
             applyVariant(time)
+            setLaptop(false)
             return
         case .home:
             break
@@ -73,10 +86,11 @@ final class AgentNode: SKNode {
         pose.blink = time < blinkUntil
         if time >= legsOverrideUntil { pose.legs = 0 }
 
+        setLaptop(working)
         if working {
-            // Stepped bob while working, plus a trickle of themed particles.
+            // Types on a tiny laptop with a stepped bob, plus a trickle of themed particles.
             sprite.position.y = Int(time * 3.3) % 2 == 0 ? 0 : 4
-            workAcc += dt * 4
+            workAcc += dt * 2
             while workAcc >= 1 {
                 workAcc -= 1
                 let p = position + CGPoint(x: rnd(-26...26), y: rnd(44...60))
@@ -95,9 +109,29 @@ final class AgentNode: SKNode {
     }
 
     private func applyVariant(_ time: TimeInterval) {
+        // Accessories sway on a slow 2-frame loop.
+        pose.sway = (Int(time * 2.5) + swayPhase) % 2 == 1
         if let v = variantOverride { pose.variant = v; return }
         // Ember's hair flickers all the time.
         pose.variant = def.id == .ember ? (Int(time * 5) % 2) : 0
+    }
+
+    private func setLaptop(_ on: Bool) {
+        if on, laptop == nil {
+            let frames = Props.laptop(accent: def.accent)
+            let l = Props.sprite(frames[0])
+            l.anchorPoint = CGPoint(x: 0.5, y: 0)
+            l.position = CGPoint(x: 20, y: 0)
+            l.zPosition = 3
+            l.setScale(0.01)
+            l.run(.scale(to: 1, duration: 0.15))
+            l.run(.repeatForever(.animate(with: frames, timePerFrame: 0.22)))
+            addChild(l)
+            laptop = l
+        } else if !on, let l = laptop {
+            laptop = nil
+            l.run(.sequence([.scale(to: 0.01, duration: 0.12), .removeFromParent()]))
+        }
     }
 
     // MARK: Reactions
@@ -116,13 +150,13 @@ final class AgentNode: SKNode {
         sprite.xScale = 1
         sprite.yScale = 1
         sprite.position = .zero
-        position = home
+        position = restPoint
         zPosition = 10
         sprite.run(.sequence([
             .group([.scaleX(to: 1.15, duration: 0.06), .scaleY(to: 0.75, duration: 0.06)]),
             .group([.scaleX(to: 1, duration: 0.12), .scaleY(to: 1, duration: 0.12)]),
         ]))
-        fx.burst(at: home + CGPoint(x: 0, y: 2), colors: [0xD8D8DE, 0xA0A0A8], count: 6, speed: 40...90,
+        fx.burst(at: restPoint + CGPoint(x: 0, y: 2), colors: [0xD8D8DE, 0xA0A0A8], count: 6, speed: 40...90,
                  life: 0.2...0.35, size: [4])
     }
 
@@ -218,6 +252,7 @@ final class AgentNode: SKNode {
         removeAllActions()
         sprite.removeAllActions()
         for c in children where c !== sprite && c !== bubble { c.removeFromParent() }
+        laptop = nil
         sprite.anchorPoint = CGPoint(x: 0.5, y: 0)
         sprite.position = .zero
         sprite.zRotation = 0

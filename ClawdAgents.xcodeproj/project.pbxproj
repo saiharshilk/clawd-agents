@@ -11,7 +11,11 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		CA0000000000000000000002 /* ClawdAgents */ = {isa = PBXFileSystemSynchronizedRootGroup; path = ClawdAgents; sourceTree = "<group>"; };
+		CA0000000000000000000002 /* ClawdAgents */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = ClawdAgents;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */

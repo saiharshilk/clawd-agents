@@ -60,6 +60,8 @@ struct Pose: Hashable {
     var blink = false
     var armsUp = false
     var variant = 0
+    /// Second frame of the accessory sway loop.
+    var sway = false
 }
 
 enum AgentArt {
@@ -70,7 +72,7 @@ enum AgentArt {
     private static var cache: [String: SKTexture] = [:]
 
     static func texture(_ def: AgentDef, _ pose: Pose) -> SKTexture {
-        let key = "\(def.id.rawValue)-\(pose.legs)-\(pose.blink)-\(pose.armsUp)-\(pose.variant)"
+        let key = "\(def.id.rawValue)-\(pose.legs)-\(pose.blink)-\(pose.armsUp)-\(pose.variant)-\(pose.sway)"
         if let t = cache[key] { return t }
         let t = canvas(def, pose).texture()
         cache[key] = t
@@ -122,6 +124,7 @@ enum AgentArt {
         }
 
         c.draw(def.costume(pose.variant), p)
+        if pose.sway, let sway = def.sway { c.draw(sway(pose.variant), p) }
         return c
     }
 }
@@ -204,6 +207,36 @@ enum Props {
                      "..K..",
                      "..K.."],
             ["K": 0xB8BCC8])
+    }
+
+    /// Tiny laptop shown while an agent works. Code lines (in the agent's accent color) scroll on 3 frames.
+    static func laptop(accent: UInt32) -> [SKTexture] {
+        let frames = [["GGCGC", "CGGGC", "GCCCC"],
+                      ["CGGGC", "GCCCC", "GGGCC"],
+                      ["GCCCC", "GGGCC", "GGCGC"]]
+        let pal: [Character: UInt32] = ["K": 0x2B2B33, "C": 0x14161C, "G": accent, "S": 0xB8BCC8]
+        return frames.enumerated().map { i, rows in
+            tex("laptop-\(accent)-\(i)", ["..KKKKKKK..",
+                                           "..K" + rows[0] + "K..",
+                                           "..K" + rows[1] + "K..",
+                                           "..K" + rows[2] + "K..",
+                                           "..KKKKKKK..",
+                                           ".SSSSSSSSS.",
+                                           "SSSSSSSSSSS"], pal)
+        }
+    }
+
+    /// Striped parachute canopy with strings, 16×8.
+    static var parachute: SKTexture {
+        tex("parachute", [".....OOOOOO.....",
+                          "...OOWWOOWWOO...",
+                          "..OWWOOWWOOWWO..",
+                          ".OOWWOOWWOOWWOO.",
+                          ".K..K......K..K.",
+                          "..K..K....K..K..",
+                          "...K..K..K..K...",
+                          "....K.K..K.K...."],
+            ["O": 0xC8603F, "W": 0xF5E9DA, "K": 0x9A9AA0])
     }
 
     /// A 1×1 white pixel used for particles; tinted per particle.

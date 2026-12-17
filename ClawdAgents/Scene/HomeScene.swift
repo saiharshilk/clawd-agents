@@ -66,14 +66,14 @@ final class HomeScene: SKScene {
             let moved = a.home != home
             a.home = home
             l.position = home
-            if a.mode == .home && moved {
+            if a.mode == .home && moved && a.perch == nil && !a.away {
                 if animated && a.position != .zero { a.hop(to: home) } else { a.position = home }
             }
         }
     }
 
     func agentAt(_ p: CGPoint) -> AgentNode? {
-        for a in agents.values where !a.isHidden && a.hitRect.contains(p) { return a }
+        for a in agents.values where !a.isHidden && !a.away && a.hitRect.contains(p) { return a }
         return nil
     }
 
@@ -122,12 +122,50 @@ final class HomeScene: SKScene {
                 velocity.dy *= max(0, 1 - dt * 6)
             case .returning:
                 a.power.returnTick(a, self, dt: dt)
+                // Watchdog: a return move should never take this long. Put the agent back.
+                if t - a.returnStarted > 5 { forceLand(a) }
             case .home:
                 break
             }
         }
         for l in ledges.values where !l.isHidden { l.update(time: t) }
+        // If the mouse-up got lost (released over another app's window), finish the drag anyway.
+        if let a = dragging, NSEvent.pressedMouseButtons & 1 == 0 {
+            if releasedAt == 0 { releasedAt = t } else if t - releasedAt > 0.25 {
+                dragging = nil
+                pressed = nil
+                endDrag(a, at: a.position - grabOffset)
+            }
+        } else {
+            releasedAt = 0
+        }
         controller?.setActive(isAnimating)
+    }
+
+    private var releasedAt: TimeInterval = 0
+
+    private func forceLand(_ a: AgentNode) {
+        a.power.cancel(a, self)
+        a.cancelTransient()
+        returning.remove(a.def.id)
+        a.land(fx: fx)
+        controller?.updateLevel()
+    }
+
+    /// Sends an agent that is resting on the Dock back to its ledge.
+    func sendHome(_ id: AgentID) {
+        guard let a = agents[id], a.perch != nil, a.mode == .home else { return }
+        a.perch = nil
+        a.mode = .returning
+        a.returnStarted = CACurrentMediaTime()
+        returning.insert(id)
+        controller?.updateLevel()
+        a.power.returnHome(a, self) { [weak self, weak a] in
+            guard let self, let a else { return }
+            a.land(fx: self.fx)
+            self.returning.remove(a.def.id)
+            self.controller?.updateLevel()
+        }
     }
 
     // MARK: Mouse
@@ -189,7 +227,32 @@ final class HomeScene: SKScene {
         a.mode = .returning
         a.pose.armsUp = false
         a.pose.legs = 0
+        a.returnStarted = CACurrentMediaTime()
         returning.insert(a.def.id)
+
+        // Dropped onto the Dock: stand on it and rest there until dragged off.
+        if let dock = controller?.dockRect, a.position.x > dock.minX - 10, a.position.x < dock.maxX + 10,
+           a.position.y < dock.maxY + 90 {
+            let spot = CGPoint(x: clamp(a.position.x, dock.minX + 24, dock.maxX - 24).rounded(), y: dock.maxY)
+            a.perch = spot
+            let start = a.position
+            let fall = TimeInterval(clamp(sqrt(max(0, start.y - spot.y)) / 30, 0.12, 0.45))
+            a.run(.sequence([
+                .group([.rotate(toAngle: 0, duration: 0.1),
+                        .customAction(withDuration: fall) { node, e in
+                            let t = clamp(e / CGFloat(fall), 0, 1)
+                            node.position = CGPoint(x: lerp(start.x, spot.x, t), y: lerp(start.y, spot.y, t * t))
+                        }]),
+                .run { [weak self, weak a] in
+                    guard let self, let a else { return }
+                    a.land(fx: self.fx)
+                    self.returning.remove(a.def.id)
+                    self.controller?.updateLevel()
+                },
+            ]), withKey: "return")
+            return
+        }
+        a.perch = nil
 
         // Dropped onto another agent's spot in the column: swap places.
         if let other = agents.values.first(where: { $0 !== a && !$0.isHidden && $0.mode == .home

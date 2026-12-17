@@ -21,6 +21,11 @@ final class HomeWindowController {
     let skView: FirstMouseSKView
     let scene: HomeScene
     let popup = PopupController()
+    let roam = RoamController()
+    /// Estimated Dock bar in scene coordinates (nil when hidden or on the side).
+    private(set) var dockRect: CGRect?
+    private var nextExplore = Date().addingTimeInterval(.random(in: 45...90))
+    private var exploreTimer: Timer?
 
     private var pollTimer: Timer?
     private var hoverAgent: AgentID?
@@ -90,6 +95,9 @@ final class HomeWindowController {
         if skView.scene == nil { skView.presentScene(scene) }
         panel.orderFrontRegardless()
         scene.applySessions()
+        if exploreTimer == nil {
+            exploreTimer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in self?.maybeExplore() }
+        }
         if pollTimer == nil {
             pollTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 30, repeats: true) { [weak self] _ in self?.poll() }
             RunLoop.main.add(pollTimer!, forMode: .common)
@@ -112,6 +120,7 @@ final class HomeWindowController {
             scene.size = frame.size
         }
         columnArea = CGRect(x: vf.minX - frame.minX, y: vf.minY - frame.minY, width: vf.width, height: vf.height)
+        updateDock(screen)
         scene.layout(area: columnArea, animated: animated)
         if SettingsStore.shared.data.visible && !panel.isVisible { panel.orderFrontRegardless() }
     }
@@ -198,6 +207,40 @@ final class HomeWindowController {
                 if outsideSince == nil { outsideSince = now }
                 if let s = outsideSince, now.timeIntervalSince(s) > 0.4, popup.canAutoClose { popup.close() }
             }
+        }
+    }
+
+    private func updateDock(_ screen: NSScreen) {
+        dockRect = DockInfo.rect(on: screen).map {
+            CGRect(x: $0.minX - panel.frame.minX, y: $0.minY - panel.frame.minY, width: $0.width, height: $0.height)
+        }
+    }
+
+    // MARK: Exploring
+
+    private func maybeExplore() {
+        guard SettingsStore.shared.exploreEnabled, Date() > nextExplore else { return }
+        nextExplore = Date().addingTimeInterval(.random(in: 90...240))
+        let candidates = scene.agents.values.filter { !$0.isHidden && !$0.away && !$0.working && $0.mode == .home && $0.perch == nil }
+        guard let a = candidates.randomElement() else { return }
+        explore(a.def.id)
+    }
+
+    /// Sends one agent to walk along the front window's top edge (or the Dock), then parachute home.
+    func explore(_ id: AgentID) {
+        guard panel.isVisible, !roam.busy, !hotkeyRaised, !scene.isInteracting, popup.agent != id,
+              let a = scene.agents[id], !a.isHidden, !a.away, a.mode == .home,
+              let screen = Self.builtInScreen else { return }
+        if let s = Self.builtInScreen { updateDock(s) }
+        var edge: WindowEdge.Edge?
+        if let e = WindowEdge.frontWindowTop(on: screen) {
+            edge = WindowEdge.Edge(minX: e.minX - panel.frame.minX, maxX: e.maxX - panel.frame.minX, y: e.y - panel.frame.minY)
+        } else if let d = dockRect {
+            edge = WindowEdge.Edge(minX: d.minX + 30, maxX: d.maxX - 30, y: d.maxY)
+        }
+        guard let edge else { return }
+        roam.explore(a, frame: panel.frame, edge: edge) { [weak self] in
+            a.land(fx: self?.scene.fx ?? FX())
         }
     }
 

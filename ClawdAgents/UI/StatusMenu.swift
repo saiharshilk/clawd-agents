@@ -52,6 +52,11 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
         front.isEnabled = store.data.visible
         menu.addItem(front)
 
+        let explore = NSMenuItem(title: "Let Agents Explore", action: #selector(toggleExplore), keyEquivalent: "")
+        explore.state = store.exploreEnabled ? .on : .off
+        explore.target = self
+        menu.addItem(explore)
+
         menu.addItem(.separator())
         let header = NSMenuItem(title: "Agents", action: nil, keyEquivalent: "")
         header.isEnabled = false
@@ -84,6 +89,17 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
             ask.target = self
             ask.isEnabled = store.isEnabled(id) && store.data.visible
             sub.addItem(ask)
+            let go = NSMenuItem(title: "Go Explore", action: #selector(goExplore(_:)), keyEquivalent: "")
+            go.representedObject = id.rawValue
+            go.target = self
+            go.isEnabled = store.isEnabled(id) && store.data.visible && !home.roam.busy
+            sub.addItem(go)
+            if home.scene.agents[id]?.perch != nil {
+                let back = NSMenuItem(title: "Come Home from the Dock", action: #selector(comeHome(_:)), keyEquivalent: "")
+                back.representedObject = id.rawValue
+                back.target = self
+                sub.addItem(back)
+            }
             let folder = NSMenuItem(title: "Open Folder", action: #selector(openFolder(_:)), keyEquivalent: "")
             folder.representedObject = id.rawValue
             folder.target = self
@@ -132,6 +148,15 @@ final class StatusMenuController: NSObject, NSMenuDelegate {
 
     @objc private func toggleVisible() { SettingsStore.shared.data.visible.toggle() }
     @objc private func bringFront() { home.toggleRaised() }
+    @objc private func toggleExplore() { SettingsStore.shared.exploreEnabled.toggle() }
+    @objc private func goExplore(_ s: NSMenuItem) {
+        guard let id = id(s) else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { self.home.explore(id) }
+    }
+    @objc private func comeHome(_ s: NSMenuItem) {
+        guard let id = id(s) else { return }
+        home.scene.sendHome(id)
+    }
     @objc private func toggleAgent(_ s: NSMenuItem) {
         guard let id = id(s) else { return }
         SettingsStore.shared.setEnabled(id, !SettingsStore.shared.isEnabled(id))

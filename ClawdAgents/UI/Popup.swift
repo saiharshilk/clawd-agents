@@ -50,7 +50,10 @@ final class PopupController: NSObject, NSWindowDelegate {
         let size = host?.view.fittingSize ?? NSSize(width: 330, height: 180)
         var origin = NSPoint(x: anchor.maxX + 8, y: anchorTop - size.height)
         if let screen = HomeWindowController.builtInScreen {
-            origin.y = max(origin.y, screen.visibleFrame.minY + 8)
+            let vf = screen.visibleFrame
+            origin.y = max(origin.y, vf.minY + 8)
+            // Near the right edge (e.g. resting on the Dock): open to the left instead.
+            if origin.x + size.width > vf.maxX - 8 { origin.x = anchor.minX - 8 - size.width }
         }
         p.setFrame(NSRect(origin: origin, size: size), display: true)
         p.alphaValue = 0
@@ -99,7 +102,8 @@ final class PopupController: NSObject, NSWindowDelegate {
     func windowDidResize(_ notification: Notification) {
         guard let p = panel, agent != nil else { return }
         let f = p.frame
-        let y = anchorTop - f.height
+        let minY = (HomeWindowController.builtInScreen?.visibleFrame.minY ?? 0) + 8
+        let y = max(minY, anchorTop - f.height)
         if abs(f.minY - y) > 0.5 { p.setFrameOrigin(NSPoint(x: f.minX, y: y)) }
     }
 

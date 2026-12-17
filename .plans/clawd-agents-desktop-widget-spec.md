@@ -235,3 +235,15 @@ Review checkpoint after milestones 3 and 4: you look at the agents and ask for c
 - Exact hook event names and payloads in the installed Claude Code version (§5.1).
 - Whether Terminal's AppleScript window id is stable enough for "jump", or whether the tab's custom title (`CLAWD:<sid>`) should be used as a fallback match.
 - Final hotkey (⌥⌘A must not clash with anything you use).
+
+---
+
+## 11. Round 2 additions (built)
+
+- **Look:** all agents share the Claude-orange Clawd body; each keeps one small accessory. Column spreads evenly from under the menu bar to above the Dock.
+- **Single instance:** a new launch kills older copies (a copy held by Xcode's debugger can't be killed; stop it in Xcode).
+- **Laptop while working:** replaces the plain bob; screen code scrolls in the agent's accent color.
+- **Accessory sway:** 2-frame idle loop at ~2.5 fps, phase-offset per agent.
+- **Exploring:** every 90–240 s (setting, default on) one idle agent jumps onto the frontmost window's top edge, or onto the Dock if no window has room, walks, fidgets, then parachutes home. Runs in a separate click-through window above all apps. Menu: Let Agents Explore, per-agent Go Explore.
+- **Dock perch:** dropping an agent on the Dock keeps it there (position estimated from the Dock's reserved space and icon count). Dragging it off returns it home; menu has Come Home from the Dock. Perches reset on relaunch.
+- **Robustness:** watchdog lands any agent whose return takes over 5 s; a lost mouse-up ends the drag.

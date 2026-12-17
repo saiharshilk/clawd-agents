@@ -8,6 +8,8 @@ struct AppSettings: Codable, Equatable {
     var visible = true
     var recentProjects: [String] = []
     var patchFolder: String?
+    /// Agents occasionally go explore the front window / Dock. nil means on.
+    var explore: Bool?
 }
 
 final class SettingsStore: ObservableObject {
@@ -36,6 +38,11 @@ final class SettingsStore: ObservableObject {
     func name(_ id: AgentID) -> String {
         let n = data.names[id.rawValue]?.trimmingCharacters(in: .whitespaces) ?? ""
         return n.isEmpty ? Roster.def(id).name : n
+    }
+
+    var exploreEnabled: Bool {
+        get { data.explore ?? true }
+        set { data.explore = newValue }
     }
 
     func isEnabled(_ id: AgentID) -> Bool { !data.disabled.contains(id) }

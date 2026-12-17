@@ -22,6 +22,8 @@ struct AgentDef {
     /// Extra CLI flags for this agent's `claude` sessions.
     let extraArgs: [String]
     let persona: String
+    /// Overlay for the second frame of the idle accessory sway (variant → grid). '_' erases.
+    var sway: ((Int) -> [String])? = nil
 
     var accentColor: NSColor { NSColor(hex: accent) }
 }
@@ -30,6 +32,13 @@ enum Roster {
     static func def(_ id: AgentID) -> AgentDef { all.first { $0.id == id }! }
 
     static let blank = Array(repeating: "................", count: 16)
+
+    /// Builds a 16×16 grid from individual pixels: (x, y, char).
+    static func pixels(_ list: [(Int, Int, Character)]) -> [String] {
+        var rows = blank.map { Array($0) }
+        for (x, y, ch) in list where y >= 0 && y < 16 && x >= 0 && x < 16 { rows[y][x] = ch }
+        return rows.map { String($0) }
+    }
 
     static func grid(_ rows: [Int: String]) -> [String] {
         var g = blank
@@ -54,7 +63,8 @@ enum Roster {
             backLayer: nil,
             workColors: [0xFFD866, 0xB98CFF, 0xFFF4C2],
             extraArgs: [],
-            persona: Personas.scholar),
+            persona: Personas.scholar,
+            sway: { _ in pixels([(13, 6, "_"), (13, 7, "_"), (14, 6, "T"), (14, 7, "T")]) }),
         AgentDef(
             id: .sensei, name: "Sensei", job: "Tutoring", accent: 0x6F8BFF,
             palette: pal(["N": 0x23305C, "S": 0xC9D1DB]),
@@ -65,10 +75,11 @@ enum Roster {
             backLayer: nil,
             workColors: [0xFFFFFF, 0xDDE6F0],
             extraArgs: [],
-            persona: Personas.sensei),
+            persona: Personas.sensei,
+            sway: { _ in pixels([(14, 8, "_"), (14, 7, "N"), (15, 7, "N")]) }),
         AgentDef(
             id: .patch, name: "Patch", job: "Vibe coding", accent: 0x6FF3FF,
-            palette: pal(["K": 0x2B2B33, "C": 0x6FF3FF]),
+            palette: pal(["K": 0x2B2B33, "C": 0x6FF3FF, "c": 0x2F8F99]),
             costume: { v in // headphones with cyan LEDs (bounce up on fidget)
                 let rows = [".....KKKKKK.....",
                             "....K......K....",
@@ -83,7 +94,8 @@ enum Roster {
             backLayer: nil,
             workColors: [0x4DFF88, 0x6FF3FF, 0x2ECC71],
             extraArgs: [],
-            persona: Personas.patch),
+            persona: Personas.patch,
+            sway: { v in let r = v == 1 ? 7 : 8; return pixels([(2, r, "c"), (13, r, "c"), (2, r + 1, "c"), (13, r + 1, "c")]) }),
         AgentDef(
             id: .webby, name: "Webby", job: "Errands + computer control", accent: 0xE0313F,
             palette: pal(["R": 0xC8283A, "K": 0x1A1A1A, "U": 0x2456C8, "W": 0xF5F5F5]),
@@ -96,7 +108,8 @@ enum Roster {
             backLayer: nil,
             workColors: [0xFFFFFF, 0xC9D6FF],
             extraArgs: ["--chrome"],
-            persona: Personas.webby),
+            persona: Personas.webby,
+            sway: { _ in pixels([(7, 3, "_"), (9, 3, "W")]) }),
         AgentDef(
             id: .bolt, name: "Bolt", job: "Quick answers", accent: 0xFFE14D,
             palette: pal(["Y": 0xFFE14D]),
@@ -110,7 +123,8 @@ enum Roster {
             backLayer: nil,
             workColors: [0xFFF27A, 0xFFFFFF],
             extraArgs: [],
-            persona: Personas.bolt),
+            persona: Personas.bolt,
+            sway: { _ in pixels([(2, 4, "_"), (13, 4, "_"), (1, 3, "Y"), (14, 3, "Y")]) }),
         AgentDef(
             id: .hex, name: "Hex", job: "Writing & editing", accent: 0xB07CFF,
             palette: pal(["W": 0xF2F0F5, "E": 0x7FD4FF]),
@@ -122,10 +136,11 @@ enum Roster {
             backLayer: nil,
             workColors: [0x9A6BFF, 0x2A0B4A, 0xD9C7FF],
             extraArgs: [],
-            persona: Personas.hex),
+            persona: Personas.hex,
+            sway: { v in let r = v == 1 ? 8 : 10; return pixels([(14, r, "_"), (15, r - 1, "W")]) }),
         AgentDef(
             id: .nox, name: "Nox", job: "Planning & organizing", accent: 0xE8C547,
-            palette: pal(["K": 0x24242B, "Y": 0xE8C547, "C": 0x24242B]),
+            palette: pal(["K": 0x24242B, "Y": 0xE8C547, "C": 0x24242B, "W": 0xFFF6C8]),
             costume: { v in // pointy cowl ears + utility belt
                 var rows: [Int: String] = [5: "....K......K....",
                                            6: "....KK....KK....",
@@ -157,7 +172,8 @@ enum Roster {
             },
             workColors: [0xE8C547, 0xF5F5F5],
             extraArgs: [],
-            persona: Personas.nox),
+            persona: Personas.nox,
+            sway: { v in v == 1 ? blank : pixels([(7, 12, "W"), (8, 12, "W")]) }),
         AgentDef(
             id: .ember, name: "Ember", job: "Health, food & fitness", accent: 0xFF7A2E,
             palette: pal(["Y": 0xFFD23F, "O": 0xFF8C1A, "R": 0xE0301E]),
